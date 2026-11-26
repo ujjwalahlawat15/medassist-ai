@@ -114,6 +114,38 @@ With ~7.5 GB RAM, running PostgreSQL + Redis + Kafka + Ollama (LLM) + backend + 
 | `ai-local` | + ollama | Only if RAM allows. Otherwise use a hosted LLM via env var. |
 | `full` | everything + backend + frontend containers | CI / demo machines |
 
+## 6. Phase 1: dependencies added and verified (2026-11-26) [VERIFIED]
+
+| Dependency | Version | Compatibility evidence | Verified by |
+|---|---|---|---|
+| `spring-boot-starter-flyway` + `flyway-database-postgresql` | 12.4.0 (Boot BOM) | Managed by Boot 4.1.0 | V1 migration on Testcontainers and Compose PostgreSQL 17.12 |
+| `springdoc-openapi-starter-webmvc-ui` | **3.1.1** | Its parent POM is `spring-boot-starter-parent:4.1.0`. 3.2.x moved to Boot 4.2.0, so it was not chosen. | `/v3/api-docs` returns OpenAPI 3.1.0. Swagger UI 200. |
+| `spring-modulith-api` / `spring-modulith-starter-test` | **2.1.3** | Built on Spring Framework 7.0.9 and Boot 4.1.3 (same 4.1 line; we run 4.1.0 / 7.0.8). Bytecode major version 61 = Java 17. 2.2.x targets Framework 7.1 / Boot 4.2. | `ModularityTests`: boundaries verified, and a deliberate violation fixture **is detected**. ArchUnit fallback not needed. |
+| `testcontainers-postgresql`, `testcontainers-junit-jupiter` | 2.0.5 (Boot BOM) | Uses the 2.x package `org.testcontainers.postgresql` | 29 integration tests against Docker Engine 29.9.3 |
+| `spring-boot-testcontainers` | 4.1.0 | `@ServiceConnection` | same |
+
+Frontend (Node 22.14.0, npm 11.4.2):
+
+| Package | Version | Note |
+|---|---|---|
+| vite / @vitejs/plugin-react | 8.3.8 / 6.3.0 | Vite needs Node ^20.19 or ≥ 22.12 ✅ |
+| react / react-dom | 19.3.1 | |
+| typescript | 7.0.2 | Template default (native compiler). `strict` + `noUncheckedIndexedAccess` enabled. |
+| tailwindcss / @tailwindcss/vite | 4.3.5 | Peer vite ^8 ✅ |
+| react-router | **^7.18** | 8.x requires Node ≥ 22.22.0 ✗ (TD-8) |
+| @tanstack/react-query / axios | 5.108.4 / 1.21.1 | |
+| vitest | 5.1.2 | Node ^22.12, vite ^8 ✅ |
+| jsdom | **^28.1** | 31.x requires Node ≥ 22.22.2 ✗ (TD-8) |
+| msw | 3.0.7 | Node ≥ 22.12 ✅. v3 renamed `onUnhandledRequest` to `onUnhandledFrame`. |
+| @testing-library/react / dom / user-event / jest-dom | 16.3.3 / 10.4.2 / 14.6.13 / 7.0.1 | jest-dom 6.10.0 is deprecated upstream, so 7.x is used |
+| oxlint | 1.95.0 | Template default linter |
+
+Issues found and fixed during verification:
+1. `spring.datasource.hikari.connection-timeout` binds to `long` (ms), so `10s` failed. Changed to `10000`.
+2. The PostgreSQL JDBC session time zone defaulted to the JVM zone (`Asia/Calcutta`). Forced `SET TIME ZONE 'UTC'` via Hikari `connection-init-sql`. A test guards this.
+3. Spring's built-in handlers (405, 404 no-resource, …) pass a `null` body to `handleExceptionInternal`, so `code`/`traceId` were missing. The body is now built from `ErrorResponse` before enrichment. Tests guard this.
+4. Stale `target/` classes from the old package caused a duplicate `@SpringBootApplication`. Fixed by `mvnw clean`. No source change needed.
+
 ## Sources
 
 - [langchain4j-spring-boot4-starter on Maven Central](https://central.sonatype.com/artifact/dev.langchain4j/langchain4j-spring-boot4-starter/1.18.1-beta28)

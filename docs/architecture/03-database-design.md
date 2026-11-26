@@ -355,8 +355,8 @@ Two cashiers selling the last 10 units: both lock the same batch rows in the sam
 
 | Migration | Phase | Content |
 |---|---|---|
-| `V1__extensions.sql` | 1 | `pg_trgm`, `citext`, (`vector` in Phase 10 migration to keep Phase 1 portable) |
-| `V2__store_and_settings.sql` | 1 | store_profile, business_setting, audit_log (+ trigger) |
+| `V1__baseline_extensions.sql` ✅ | 1 | `pg_trgm`, `citext` (`vector` comes in the Phase 10 migration). **Implemented.** |
+| `V2__store_and_settings.sql` | 2 | store_profile, business_setting, audit_log (+ trigger). Moved from Phase 1 to its first use. |
 | `V3__identity.sql` + `V4__seed_roles_permissions.sql` | 2 | role, permission, role_permission, app_user, refresh_token, user_identity |
 | `V5__catalog.sql` | 3 | manufacturer, category, ingredient, tax_category, medicine, medicine_ingredient |
 | `V6__inventory.sql` | 3–4 | batch, stock_adjustment, stock_movement, inventory_alert |

@@ -1,0 +1,13 @@
+# Production profile: activate with SPRING_PROFILES_ACTIVE=prod.
+# All connection settings and secrets must be supplied as environment variables.
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+logging:
+  structured:
+    format:
+      console: ecs # JSON logs for centralised log collection (MDC fields included)

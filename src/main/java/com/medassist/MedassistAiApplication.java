@@ -1,4 +1,4 @@
-package com.medassist.medassist;
+package com.medassist;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

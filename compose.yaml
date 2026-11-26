@@ -1,0 +1,47 @@
+# MedAssist AI - local development services.
+# Lightweight by design (limited-RAM machines): only PostgreSQL in the default profile.
+# Redis and Kafka are added in Phase 8 behind their own profiles.
+#
+#   cp .env.example .env        # then set DB_PASSWORD
+#   docker compose up -d        # start PostgreSQL
+#   docker compose ps           # wait for "healthy"
+#   docker compose down         # stop (data is kept in the named volume)
+
+name: medassist
+
+services:
+  postgres:
+    # pgvector image = official PostgreSQL 17 + the vector extension (needed in the RAG phase).
+    image: pgvector/pgvector:pg17
+    container_name: medassist-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-medassist}
+      POSTGRES_USER: ${DB_USERNAME:-medassist}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
+      TZ: UTC
+      PGTZ: UTC
+    command:
+      # Conservative memory settings for a small development machine.
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=50
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - medassist-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+volumes:
+  medassist-pgdata:

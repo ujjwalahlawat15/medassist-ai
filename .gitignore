@@ -31,3 +31,16 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Environment / secrets ###
+.env
+.env.*
+!.env.example
+
+### JVM crash logs ###
+hs_err_pid*.log
+replay_pid*.log
+
+### OS ###
+.DS_Store
+Thumbs.db
