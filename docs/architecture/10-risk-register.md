@@ -27,12 +27,17 @@ Likelihood (L) / Impact (I): H / M / L. Reviewed at the end of every phase.
 | R-21 | Process | Package rename / properties→YAML done later becomes costly | L | M | Decide at Phase 0 approval, execute at the start of Phase 1 | D1 | 1 |
 | R-22 | Timezone | "Today's sales" wrong around midnight IST if computed in UTC | M | M | StoreClock + range conversion. Tests at 23:59/00:01 IST. | D1 | 7 |
 
-## Known issues / technical debt (current repository)
-| ID | Item | Proposed fix | Phase |
-|---|---|---|---|
-| TD-1 | `contextLoads` test fails (no datasource) | Testcontainers test configuration | 1 |
-| TD-2 | Config is `application.properties`; spec mandates YAML | Convert (with approval) | 1 |
-| TD-3 | Base package `com.medassist.medassist` (duplicated segment) | Rename to `com.medassist` (with approval) | 1 |
-| TD-4 | Spring Security default auto-config (generated password) is active | Explicit `SecurityFilterChain` | 1–2 |
-| TD-5 | `pom.xml` has empty `<url/>`, `<licenses>`, `<scm>` placeholders | Fill in or keep (harmless) | 1 |
-| TD-6 | Two JDKs on the machine (PATH 22, JAVA_HOME 17) | Document, pin 17 in CI (toolchain optional) | 1 |
+## Known issues / technical debt
+| ID | Item | Proposed fix | Phase | Status |
+|---|---|---|---|---|
+| TD-1 | `contextLoads` test fails (no datasource) | Testcontainers test configuration | 1 | ✅ Resolved in Phase 1 |
+| TD-2 | Config is `application.properties`; spec mandates YAML | Convert | 1 | ✅ Resolved (`application.yml` + `-dev`/`-prod`) |
+| TD-3 | Base package `com.medassist.medassist` (duplicated segment) | Rename to `com.medassist` | 1 | ✅ Resolved |
+| TD-4 | Spring Security default auto-config (generated password) is active | Explicit `SecurityFilterChain` | 1–2 | ✅ Resolved (deny-by-default chain, default user disabled). Real auth in Phase 2. |
+| TD-5 | `pom.xml` has empty `<url/>`, `<licenses>`, `<scm>` placeholders | Fill in or keep (harmless) | — | Open (harmless) |
+| TD-6 | Two JDKs on the machine (PATH 22, JAVA_HOME 17) | Pin 17 in CI | CI | Open |
+| TD-7 | Spring Boot is 4.1.0, while Spring Modulith 2.1.3 is built on Boot 4.1.3, so 4.1.x patch releases exist | Patch upgrade 4.1.0 → latest 4.1.x (same minor, no API change) once approved | 2 | Open, needs approval (Boot version is frozen by instruction) |
+| TD-8 | Node 22.14.0 locally: blocks jsdom ≥ 31 (needs 22.22.2) and React Router 8 (needs 22.22.0) | Pinned jsdom ^28, react-router ^7. Upgrade Node to 22.22+ or 24 LTS, then lift pins. | any | Open |
+| TD-9 | No CI workflow yet (not in the authorised Phase 1 scope list) | Add `.github/workflows/ci.yml` (backend verify + frontend lint/typecheck/test/build) | 1b/2 | Open, needs approval |
+| TD-10 | OpenAPI → TypeScript type generation not wired (no API endpoints exist yet) | Add `openapi-typescript` script + drift check with the first real endpoints | 2 | Open |
+| TD-11 | Logs are not shipped anywhere (JSON/ECS format is ready in `prod`) | Choose a log sink (CloudWatch) in Phase 11 | 11 | Open |

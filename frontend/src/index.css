@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+/* MedAssist design tokens. Components use these via Tailwind utilities (e.g. bg-brand-600). */
+@theme {
+  --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  --color-brand-50: oklch(0.97 0.02 180);
+  --color-brand-100: oklch(0.93 0.04 180);
+  --color-brand-500: oklch(0.6 0.11 180);
+  --color-brand-600: oklch(0.52 0.1 180);
+  --color-brand-700: oklch(0.45 0.09 180);
+}
+
+@layer base {
+  html {
+    @apply bg-slate-50 text-slate-800 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}

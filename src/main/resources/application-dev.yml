@@ -1,0 +1,29 @@
+# Local development profile.
+# Values are read from environment variables or from the git-ignored ./.env file (copy .env.example).
+
+spring:
+  config:
+    import: optional:file:./.env[.properties]
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.medassist: DEBUG
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+medassist:
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:5173}

@@ -1,6 +1,6 @@
 # 09 — Implementation Roadmap
 
-Status as of 2026-11-26: **Phase 0 complete (documentation only), awaiting approval.** No phase after 0 has started.
+Status as of 2026-11-26: **Phase 0 approved. Phase 1 implemented and verified on `feature/phase-1-foundation` (not committed), awaiting review.** Phase 2 has not started.
 
 Each phase is independently testable and ends with a demo against a real PostgreSQL database plus the phase report required by the master spec §30 (tests run, actual results, files changed, open issues, roadmap update).
 
@@ -33,11 +33,40 @@ Dates are indicative only. They assume part-time capacity and will be re-baselin
 
 ---
 
-## Phase 0 — Audit & Architecture ✅ (this deliverable)
-Deliverables: `docs/architecture/00`–`10`. No code, POM or config changes.
-**Exit:** human approval of the architecture plus answers to the open questions in 00-phase0-audit-report.md §6.
+## Phase 0 — Audit & Architecture ✅ approved
+Deliverables: `docs/architecture/00`–`10` (commit `bbb102a` on `develop`).
+Decisions taken: package `com.medassist` ✅, `application.yml` ✅, `develop` + feature branches ✅, Spring Modulith (conditional) ✅ adopted after verification.
 
-## Phase 1 — Foundation
+## Phase 1 — Foundation 🟡 implemented & verified, awaiting review
+
+### What was actually delivered (2026-11-26)
+| Area | Delivered | Deviation from the plan below |
+|---|---|---|
+| Git | `feature/phase-1-foundation` from `develop` | `develop` already existed (Phase 0) |
+| Package / config | `com.medassist`; `application.yml` + `application-dev.yml` + `application-prod.yml`; secrets only via env / git-ignored `.env` | `test` profile not needed: tests use `@IntegrationTest` + Testcontainers `@ServiceConnection` |
+| Dependencies | `spring-boot-starter-flyway` + `flyway-database-postgresql` (BOM 12.4.0), springdoc 3.1.1, Spring Modulith 2.1.3 (api + starter-test), Testcontainers 2.0.5 (postgresql, junit-jupiter), `spring-boot-testcontainers` | — |
+| Migrations | `V1__baseline_extensions.sql` (`pg_trgm`, `citext`) | `store_profile`, `business_setting`, `audit_log` **moved to Phase 2**, where their first writers (setup endpoint, auth audit events) arrive. No unused tables. |
+| `common` module | ProblemDetail error contract (`code`, `traceId`, `errors[]`), exception hierarchy, `GlobalExceptionHandler`, `PageResponse`, BigDecimal-as-plain-string JSON, CORS properties (no wildcards), correlation-id filter + log pattern, OpenAPI metadata | `MoneyMath`, `StoreClock` **moved to Phases 3/6** with their first use |
+| Security baseline | Stateless deny-by-default chain, public: health/info/API docs. JSON 401/403 problems, default generated user disabled | — |
+| Logging | Correlation id in every log line (dev). ECS JSON logs in `prod` | — |
+| Compose | `compose.yaml`: PostgreSQL 17 (pgvector image) only, 512 MB cap, 127.0.0.1 bind, healthcheck, named volume, required `DB_PASSWORD` | Redis deferred to Phase 8 (per instruction). A single file instead of profiles until a second service exists. |
+| Frontend | Vite 8 + React 19 + TS 7 (strict) + Tailwind 4 + React Router 7 + TanStack Query 5 + Axios; Oxlint; Vitest 5 + RTL + MSW 3; AppShell, base components (Button, Card, StatusBadge, ErrorState, Skeleton), API client with problem normaliser + correlation id, live **System status** page, 404 page, dev proxy | Input/DataTable/Modal/Toast **moved to Phase 2/3** with their first forms and lists. ESLint/Prettier replaced by Oxlint (template default, lower memory). `openapi-typescript` deferred (TD-10, no endpoints yet). |
+| CI | — | **Not done**: not in the authorised Phase 1 scope (TD-9) |
+| README | Setup, run, test, configuration | — |
+
+### Verification results (actual)
+| Check | Result |
+|---|---|
+| Backend `mvnw clean verify` | ✅ 38 tests, 0 failures (unit 6, Modulith 3, integration 29 on Testcontainers PostgreSQL 17.12) |
+| Frontend `lint` / `typecheck` / `test` / `build` | ✅ / ✅ / ✅ 11 tests / ✅ |
+| Compose PostgreSQL | ✅ healthy on 127.0.0.1:5433 (5432 is used by a native PostgreSQL service on the dev machine), ~32 MB RAM |
+| Flyway on a fresh dev DB | ✅ V1 applied, `pg_trgm` 1.6 + `citext` 1.6 installed, history persists across container restarts |
+| App start (`dev`) | ✅ 5.8 s, no generated password |
+| `/actuator/health` (+ liveness/readiness) | ✅ UP incl. `db`. ✅ 503/DOWN when the DB is stopped, recovers automatically |
+| OpenAPI | ✅ `/v3/api-docs` OpenAPI 3.1.0, Swagger UI 200 (dev only) |
+| Frontend → backend proxy | ✅ `/actuator` and `/api` proxied, correlation id round-trips, UI shows live UP and DOWN states |
+
+### Original Phase 1 plan (for reference)
 | D1 (backend/devops) | D2 (frontend) |
 |---|---|
 | Branching: create `develop` (with approval) and protect `main` | `frontend/` via Vite React-TS template, Tailwind 4, ESLint/Prettier, Vitest, path aliases |
@@ -56,6 +85,7 @@ Deliverables: `docs/architecture/00`–`10`. No code, POM or config changes.
 ## Phase 2 — Identity & Security
 | D1 | D2 |
 |---|---|
+| Carried over from Phase 1: `store_profile`, `business_setting`, `audit_log` (+ append-only trigger) migrations. CI workflow if approved (TD-9). | Carried over: Input, Modal, Toast components. OpenAPI type generation (TD-10). |
 | `V3`/`V4`: identity tables + seeded roles/permissions/matrix | Login page, first-run setup wizard |
 | Setup endpoint (first OWNER), login, refresh rotation + reuse detection, logout/logout-all, `/auth/me`, change password, lockout, rate limiting | Auth context (in-memory access token), silent refresh interceptor, protected routes, `PermissionGate` |
 | `SecurityFilterChain` (resource server JWT), `@EnableMethodSecurity`, security_version check | Employee management pages (list, create, edit role, activate/deactivate, reset password) |
@@ -155,3 +185,4 @@ Proposed AWS baseline (cost-conscious, one store) **[CONFIRM]**: S3 + CloudFront
 | Date | Change |
 |---|---|
 | 2026-11-26 | Initial Phase 0 roadmap |
+| 2026-11-26 | Phase 1 implemented and verified. store/settings/audit tables, MoneyMath/StoreClock and some UI components moved to their first-use phases. CI not yet authorised. |
